@@ -941,22 +941,57 @@
     }
 
     @media (max-width: 660px) {
+      .wrap { padding: 0 12px; }
+      .top { padding-top: 14px; gap: 8px; }
+      .top h1 { font-size: 1.35rem; }
+      .cdline { font-size: 1rem; padding: 6px 14px; max-width: 100%; }
+      .top-actions { gap: 6px; justify-content: center; }
+      .user-chip, .mini { font-size: 0.78rem; padding: 5px 10px; }
+
+      /* 최다 업로더·총장수·총반응 바 모바일 최적화 */
+      .stats-bar {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+        margin: 10px 0 6px;
+      }
+      .stat-pill {
+        padding: 7px 6px;
+        font-size: 0.74rem;
+        text-align: center;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        border-radius: 14px;
+      }
+
+      /* 카테고리 탭 & 정렬 툴바 */
+      .toolbar { flex-direction: column; align-items: stretch; gap: 8px; padding: 8px 0 12px; }
+      .toolbar .tabs { justify-content: flex-start; gap: 6px; }
+      .tab { padding: 6px 13px; font-size: 0.86rem; }
+      .sort-toggle { align-self: flex-end; }
+
       .up { grid-template-columns: 1fr; }
       .prev { aspect-ratio: 4 / 3; }
       .members { grid-template-columns: repeat(2, 1fr); }
       .rxbox button { font-size: 1.6rem; }
+      .wish-section, .board { padding-left: 12px; padding-right: 12px; }
       .wish-form { grid-template-columns: 1fr; }
-      .fam-cal-section { padding: 0 10px 88px; }
-      .fam-cal-card { padding: 16px 12px; border-radius: 20px; }
+
+      /* 2027 달력 모바일 꽉 차고 여유 있는 비율 */
+      .fam-cal-section { padding: 0 8px 92px; }
+      .fam-cal-card { padding: 16px 8px; border-radius: 22px; }
+      .fam-cal-sub { font-size: 0.78rem; line-height: 1.45; }
+      .fam-cal-shell { border-radius: 16px; }
       .fam-cal-head { padding: 8px 10px; }
-      .fam-cal-month { font-size: 1.05rem; }
-      .fam-cal-table th { font-size: 0.76rem; padding: 6px 2px; }
-      .fam-cal-table td { height: 58px; padding: 3px 2px; }
-      .fam-cal-num { font-size: 0.78rem; margin-bottom: 2px; text-align: center; }
-      .fam-cal-tag { font-size: 0.58rem; padding: 1px 3px; letter-spacing: -0.04em; }
-      .fam-cal-dday { font-size: 0.58rem; margin-top: 2px; letter-spacing: -0.03em; }
-      .fam-cal-legend { gap: 6px; margin-top: 10px; }
-      .fam-cal-pill { font-size: 0.76rem; padding: 4px 9px; }
+      .fam-cal-month { font-size: 1.08rem; }
+      .fam-cal-table th { font-size: 0.78rem; padding: 7px 1px; }
+      .fam-cal-table td { height: 72px; padding: 4px 2px; }
+      .fam-cal-num { font-size: 0.84rem; margin-bottom: 3px; text-align: center; }
+      .fam-cal-tag { font-size: 0.62rem; padding: 2px 3px; letter-spacing: -0.04em; }
+      .fam-cal-dday { font-size: 0.6rem; margin-top: 2px; letter-spacing: -0.02em; }
+      .fam-cal-legend { gap: 6px; margin-top: 12px; }
+      .fam-cal-pill { font-size: 0.76rem; padding: 5px 10px; }
     }
   </style>
 </head>
