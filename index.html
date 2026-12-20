@@ -911,7 +911,13 @@
       border-radius: 999px;
       font-size: 1.05rem;
       box-shadow: 0 8px 24px rgba(107, 45, 49, 0.34);
-      transition: transform 0.18s ease, background-color 0.18s ease;
+      transition: transform 0.22s ease, opacity 0.22s ease, background-color 0.18s ease;
+    }
+
+    .fab-up.is-hidden {
+      opacity: 0;
+      transform: translateY(24px) scale(0.92);
+      pointer-events: none;
     }
 
     .cf { background: #fff; border-radius: 22px; padding: 22px 24px; text-align: center; max-width: 340px; width: 100%; }
@@ -1797,8 +1803,45 @@
     document.getElementById('introUp').onclick = openFilePicker;
     document.getElementById('fabUp').onclick = openFilePicker;
 
+    // 아래로 스크롤하면 버튼 숨기고, 위로 올려서 업로드하려 할 때 다시 표시
+    const fabUpEl = document.getElementById('fabUp');
+    let lastScrollY = window.scrollY || 0;
+    let fabScrollTicking = false;
+
+    function updateFabVisibility() {
+      const currentY = window.scrollY || 0;
+      const isMainActive = document.getElementById('main').classList.contains('on');
+      const isNearBottom = (window.innerHeight + currentY) >= (document.documentElement.scrollHeight - 40);
+
+      if (!isMainActive || currentY <= 40 || isNearBottom) {
+        fabUpEl.classList.remove('is-hidden');
+      } else if (currentY > lastScrollY + 8) {
+        fabUpEl.classList.add('is-hidden');
+      } else if (currentY < lastScrollY - 6) {
+        fabUpEl.classList.remove('is-hidden');
+      }
+
+      lastScrollY = currentY;
+      fabScrollTicking = false;
+    }
+
+    window.addEventListener('scroll', () => {
+      if (!fabScrollTicking) {
+        window.requestAnimationFrame(updateFabVisibility);
+        fabScrollTicking = true;
+      }
+    }, { passive: true });
+
     function chkUpload() {
-      document.getElementById('upOk').disabled = !(pendingImg && pendingCat && pickedDate);
+      document.getElementById('upOk').disabled = !pendingImg || !pendingCat || !pickedDate;
+    }
+
+    function enterMain() {
+      clearIntroTimers();
+      show('main');
+      lastScrollY = window.scrollY || 0;
+      fabUpEl.classList.remove('is-hidden');
+      renderAll();
     }
 
     function compressDataUrl(dataUrl, maxSide = 1200, quality = 0.84) {
