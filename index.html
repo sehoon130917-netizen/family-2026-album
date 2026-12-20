@@ -911,6 +911,13 @@
       border-radius: 999px;
       font-size: 1.05rem;
       box-shadow: 0 8px 24px rgba(107, 45, 49, 0.34);
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    .fab-up.is-hidden {
+      opacity: 0;
+      transform: translateY(18px);
+      pointer-events: none;
     }
 
     .cf { background: #fff; border-radius: 22px; padding: 22px 24px; text-align: center; max-width: 340px; width: 100%; }
@@ -1951,7 +1958,25 @@
       renderWishes();
       renderNotes();
       renderFamilyCalendar();
+      syncFabVisibility();
     }
+
+    function syncFabVisibility() {
+      const fab = document.getElementById('fabUp');
+      const wishSection = document.querySelector('.wish-section');
+      if (!fab || !wishSection) return;
+      const mainVisible = document.getElementById('main').classList.contains('on');
+      if (!mainVisible) {
+        fab.classList.add('is-hidden');
+        return;
+      }
+      const wishTop = wishSection.getBoundingClientRect().top;
+      const hideThreshold = window.innerHeight * 0.72;
+      fab.classList.toggle('is-hidden', wishTop <= hideThreshold);
+    }
+
+    window.addEventListener('scroll', syncFabVisibility, { passive: true });
+    window.addEventListener('resize', syncFabVisibility, { passive: true });
 
     renderMembers();
     if (me) enterMain();
