@@ -310,6 +310,27 @@
       border: 1px solid rgba(196, 154, 69, 0.65);
     }
 
+    .sync-chip {
+      font-size: 0.82rem;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: #FFFDF8;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .sync-chip.ok {
+      background: #E9F7EF;
+      border-color: #7CC49B;
+      color: #1E6B43;
+    }
+
+    .sync-chip.err {
+      background: #FDECEA;
+      border-color: #E3958B;
+      color: #9A2A20;
+    }
+
     .mini {
       font-size: 0.88rem;
       color: var(--wine);
@@ -1040,6 +1061,7 @@
         <div class="cdline" id="cd"></div>
         <div class="top-actions">
           <span class="user-chip" id="userChip"></span>
+          <span class="sync-chip" id="syncChip">☁️ 연결 중…</span>
           <button class="mini" id="replay" type="button">인트로 다시 보기</button>
           <button class="mini" id="chg" type="button">프로필 변경</button>
         </div>
@@ -1219,8 +1241,19 @@
       return collection(db, 'artifacts', appId, 'public', 'data', 'family_album_2026_photos');
     }
 
+    function setSyncStatus(mode, text) {
+      const el = document.getElementById('syncChip');
+      if (!el) return;
+      el.className = `sync-chip ${mode || ''}`.trim();
+      el.textContent = text;
+    }
+
     async function initCloudSync() {
-      if (!rawConfig) return;
+      if (!rawConfig) {
+        setSyncStatus('err', '☁️ 설정 없음');
+        return;
+      }
+      setSyncStatus('', '☁️ 연결 중…');
       try {
         const firebaseConfig = typeof rawConfig === 'string' ? JSON.parse(rawConfig) : rawConfig;
         const app = initializeApp(firebaseConfig);
@@ -1233,11 +1266,15 @@
           await signInAnonymously(auth);
         }
         cloudUser = auth.currentUser;
-        if (!cloudUser) return;
+        if (!cloudUser) {
+          setSyncStatus('err', '☁️ 로그인 실패');
+          return;
+        }
 
         cloudDocRef = getSharedDocRef(cloudDb);
         photosColRef = getPhotosColRef(cloudDb);
         cloudReady = true;
+        setSyncStatus('ok', '☁️ 실시간 공유 중');
 
         // 1) 소원·익명 메시지 실시간 동기화
         const snap = await getDoc(cloudDocRef);
@@ -1253,7 +1290,10 @@
             if (!docSnap.exists()) return;
             applyCloudMetaSnapshot(docSnap.data());
           },
-          () => toast('공용 저장소 연결을 확인해 주세요.')
+          (err) => {
+            setSyncStatus('err', '☁️ 규칙 확인 필요');
+            toast(`공용 저장소 읽기 오류: ${err.code || '권한 없음'}`);
+          }
         );
 
         // 2) 사진 개별 문서 실시간 동기화 (문서당 1MB 제한 회피)
@@ -1269,10 +1309,16 @@
             if (document.getElementById('main').classList.contains('on')) renderAll();
             isApplyingCloudState = false;
           },
-          () => toast('사진 동기화에 실패했어요. Firebase 규칙을 확인해 주세요.')
+          (err) => {
+            setSyncStatus('err', '☁️ 규칙 확인 필요');
+            toast(`사진 동기화 오류: ${err.code || '권한 없음'}`);
+          }
         );
-      } catch {
+      } catch (err) {
         cloudReady = false;
+        const code = err && err.code ? err.code : '연결 실패';
+        setSyncStatus('err', `☁️ ${code}`);
+        toast(`Firebase 연결 실패 (${code}). 익명 로그인과 Firestore 생성 여부를 확인해 주세요.`);
       }
     }
 
@@ -1306,11 +1352,16 @@
     }
 
     async function saveCloudPhoto(photo) {
-      if (!cloudReady || !photosColRef || !cloudUser || !photo || !photo.id) return;
+      if (!cloudReady || !photosColRef || !cloudUser || !photo || !photo.id) {
+        toast('아직 공용 저장소에 연결되지 않아 이 기기에만 저장됐어요.');
+        return;
+      }
       try {
         await setDoc(doc(photosColRef, photo.id), photo);
-      } catch {
-        toast('사진 업로드에 실패했어요. 용량이 큰 사진은 줄여서 다시 시도해 주세요.');
+        setSyncStatus('ok', '☁️ 실시간 공유 중');
+      } catch (err) {
+        setSyncStatus('err', `☁️ ${err.code || '저장 실패'}`);
+        toast(`사진 공유 저장 실패 (${err.code || '오류'}). Firestore 규칙을 확인해 주세요.`);
       }
     }
 
