@@ -1403,11 +1403,6 @@
       introTimers.push(setTimeout(() => enterMain(), 9200));
     }
 
-    function enterMain() {
-      clearIntroTimers();
-      show('main');
-      renderAll();
-    }
 
     document.getElementById('skip').onclick = enterMain;
     document.getElementById('replay').onclick = playIntro;
