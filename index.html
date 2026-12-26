@@ -1300,8 +1300,13 @@
           (colSnap) => {
             isApplyingCloudState = true;
             const list = [];
-            colSnap.forEach((d) => list.push(d.data()));
-            state.photos = list;
+        colSnap.forEach((d) => { const x = d.data(); if (x && x.id) list.push(x); });
+        if (list.length > 0 || colSnap.metadata.fromCache === false) {
+          const m = new Map();
+          if (list.length === 0 && Array.isArray(state.photos)) state.photos.forEach((item) => item && item.id && m.set(item.id, item));
+          list.forEach((item) => m.set(item.id, item));
+          state.photos = Array.from(m.values()).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+        }
             memoryStore = state;
             try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
             if (document.getElementById('main').classList.contains('on')) renderAll();
