@@ -1214,17 +1214,15 @@
       onSnapshot
     } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
 
-    const appId = typeof __app_id !== 'undefined' ? __app_id : 'family-2026-album';
-    // 👇 GitHub Pages에서 모든 기기가 공유하려면 여기에 본인 Firebase 웹 앱 설정을 붙여넣으세요.
     const MANUAL_FIREBASE_CONFIG = {
-      apiKey: "AIzaSyD02NOjePbtjzo1twl0WwQ9Re-3TYEm5g0",
-      authDomain: "family-2026-album.firebaseapp.com",
-      projectId: "family-2026-album",
-      storageBucket: "family-2026-album.firebasestorage.app",
-      messagingSenderId: "760773262569",
-      appId: "1:760773262569:web:da936778c3837fabd94478",
-      measurementId: "G-KZBC90EGQT"
-    };
+  apiKey: "AIzaSyD02NOjePbtjzo1twl0WwQ9Re-3TYEm5g0",
+  authDomain: "family-2026-album.firebaseapp.com",
+  projectId: "family-2026-album",
+  storageBucket: "family-2026-album.firebasestorage.app",
+  messagingSenderId: "760773262569",
+  appId: "1:760773262569:web:da936778c3837fabd94478",
+  measurementId: "G-KZBC90EGQT"
+};
     const rawConfig = typeof __firebase_config !== 'undefined' ? __firebase_config : MANUAL_FIREBASE_CONFIG;
     let cloudDb = null;
     let cloudDocRef = null;
