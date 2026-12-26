@@ -1202,7 +1202,7 @@
   <canvas id="conf"></canvas>
 
   <script type="module">
-    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+    import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, signInWithCustomToken } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
     import {
       getFirestore,
@@ -1254,7 +1254,7 @@
       setSyncStatus('', '☁️ 연결 중…');
       try {
         const firebaseConfig = typeof rawConfig === 'string' ? JSON.parse(rawConfig) : rawConfig;
-        const app = initializeApp(firebaseConfig);
+        const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
         const auth = getAuth(app);
         cloudDb = getFirestore(app);
 
@@ -1319,9 +1319,11 @@
         );
       } catch (err) {
         cloudReady = false;
-        const code = err && err.code ? err.code : '연결 실패';
-        setSyncStatus('err', `☁️ ${code}`);
-        toast(`Firebase 연결 실패 (${code}). 익명 로그인과 Firestore 생성 여부를 확인해 주세요.`);
+        
+    console.error('initCloudSync error:', err);
+    const code = (err && (err.code || err.name)) || '연결 실패';
+    setSyncStatus('err', `☁️ ${code}`);
+    toast(`Firebase 연결 실패 (${code}). 익명 로그인과 Firestore 생성 여부를 확인해 주세요.`);
       }
     }
 
