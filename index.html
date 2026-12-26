@@ -1440,11 +1440,14 @@ EOF
       const target = new Date('2027-01-01T00:00:00+09:00');
       const cd = document.getElementById('cd');
       const bn = document.getElementById('bn');
+      if (!cd) return;
       const diff = target - now;
       if (diff <= 0) {
         cd.innerHTML = '🎉 <b>2027</b> 새해가 밝았어요!';
-        bn.style.display = 'block';
-        bn.textContent = '2026년의 소중한 추억을 영원히 간직해요 ✨';
+        if (bn) {
+          bn.style.display = 'block';
+          bn.textContent = '2026년의 소중한 추억을 영원히 간직해요 ✨';
+        }
         return;
       }
       const d = Math.floor(diff / 86400000);
