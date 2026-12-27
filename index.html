@@ -1,32 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-  python3 - << 'EOF'
-from pathlib import Path
-
-p = Path("index.html")
-text = p.read_text(encoding="utf-8")
-
-snippet = """<script>
-  window.addEventListener('error', e => {
-    document.body.innerHTML = '<pre>' + (e.message || e) + '</pre>';
-  });
-  window.addEventListener('unhandledrejection', e => {
-    document.body.innerHTML = '<pre>' + (e.reason?.message || e.reason || e) + '</pre>';
-  });
-</script>
-"""
-
-if "unhandledrejection" not in text:
-    if "<head>" in text:
-        text = text.replace("<head>", "<head>\n" + snippet, 1)
-    else:
-        raise SystemExit("<head> 태그를 못 찾았어.")
-    p.write_text(text, encoding="utf-8")
-    print("삽입 완료")
-else:
-    print("이미 들어가 있어")
-EOF
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>2026 우리 가족 추억 앨범</title>
@@ -1228,156 +1202,141 @@ EOF
   <canvas id="conf"></canvas>
 
   <script type="module">
-    import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
-    import {
-      getFirestore,
-      doc,
-      getDoc,
-      setDoc,
-      deleteDoc,
-      collection,
-      onSnapshot
-    } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+    import { getAuth, signInAnonymously } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+    import { getFirestore, doc, setDoc, deleteDoc, collection, onSnapshot } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
 
-    const MANUAL_FIREBASE_CONFIG = {
-  apiKey: "AIzaSyD02NOjePbtjzo1twl0WwQ9Re-3TYEm5g0",
-  authDomain: "family-2026-album.firebaseapp.com",
-  projectId: "family-2026-album",
-  storageBucket: "family-2026-album.firebasestorage.app",
-  messagingSenderId: "760773262569",
-  appId: "1:760773262569:web:da936778c3837fabd94478",
-  measurementId: "G-KZBC90EGQT"
-};
-    const rawConfig = typeof __firebase_config !== 'undefined' ? __firebase_config : MANUAL_FIREBASE_CONFIG;
-    let cloudDb = null;
-    let cloudDocRef = null;
-    let photosColRef = null;
-    let cloudUser = null;
-    let cloudReady = false;
-    let isApplyingCloudState = false;
+    const config = {
+      apiKey: "AIzaSyD02NOjePbtjzo1twl0WwQ9Re-3TYEm5g0",
+      authDomain: "family-2026-album.firebaseapp.com",
+      projectId: "family-2026-album",
+      storageBucket: "family-2026-album.firebasestorage.app",
+      messagingSenderId: "760773262569",
+      appId: "1:760773262569:web:da936778c3837fabd94478"
+    };
+    const base = ['artifacts', 'family-2026-album', 'public', 'data'];
+    let metaRef = null, photosRef = null;
 
-    function getSharedDocRef(db) {
-      return doc(db, 'artifacts', appId, 'public', 'data', 'family_album_2026', 'main');
-    }
-
-    function getPhotosColRef(db) {
-      return collection(db, 'artifacts', appId, 'public', 'data', 'family_album_2026_photos');
-    }
-
-    function setSyncStatus(mode, text) {
+    function status(mode, text) {
       const el = document.getElementById('syncChip');
-      if (!el) return;
-      el.className = `sync-chip ${mode || ''}`.trim();
+      el.className = `sync-chip ${mode}`.trim();
       el.textContent = text;
     }
-
-    async function initCloudSync() {
-      const badge = document.getElementById('syncBadge');
-      const setBadge = (t) => { if (badge) badge.textContent = t; };
-
-      const SUPABASE_URL = "https://wmuyydhjdzngqmfaulso.supabase.co";
-      const SUPABASE_ANON_KEY = "sb_publishable_RrtVdVCb2LYZINl4v3MDbQ_cxhQTFI4";
-
-      try {
-        setBadge('☁️ 연결 중…');
-        const { createClient } = await import('https://esm.sh/@supabase/supabase-js@2');
-        const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
-        let applyingRemote = false;
-        let pushTimer = null;
-
-        async function uploadDataUrlIfNeeded(photo) {
-          if (!photo || typeof photo.src !== 'string') return photo;
-          if (!photo.src.startsWith('data:')) return photo;
-
-          const match = photo.src.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
-          if (!match) return photo;
-
-          const mime = match[1];
-          const ext = mime.split('/')[1]?.replace('jpeg', 'jpg') || 'jpg';
-          const binary = atob(match[2]);
-          const bytes = new Uint8Array(binary.length);
-          for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-
-          const filePath = `${photo.id || uid()}.${ext}`;
-          const { error: upErr } = await supabase.storage
-            .from('family-photos')
-            .upload(filePath, bytes, { contentType: mime, upsert: true });
-          if (upErr) throw upErr;
-
-          const { data: pub } = supabase.storage
-            .from('family-photos')
-            .getPublicUrl(filePath);
-
-          return { ...photo, src: pub.publicUrl, storagePath: filePath };
-        }
-
-        function mergeMetaPayload(payload) {
-          if (!payload || typeof payload !== 'object') return;
-          applyingRemote = true;
-          try {
-            if (Array.isArray(payload.wishes)) state.wishes = payload.wishes;
-            if (Array.isArray(payload.notes)) state.notes = payload.notes;
-            if (payload.events && typeof payload.events === 'object') state.events = payload.events;
-            if (payload.profiles && typeof payload.profiles === 'object') state.profiles = payload.profiles;
-            if (payload.dday) state.dday = payload.dday;
-            saveState();
-            renderAll();
-          } finally {
-            applyingRemote = false;
-          }
-        }
-
-        async function pullAll() {
-          const [metaRes, photosRes] = await Promise.all([
-            supabase.from('album_meta').select('payload').eq('id', 'main').maybeSingle(),
-            supabase.from('album_photos').select('id, data, created_at').order('created_at', { ascending: true })
-          ]);
-
-          if (metaRes.error) throw metaRes.error;
-          if (photosRes.error) throw photosRes.error;
-
-          if (metaRes.data?.payload) {
-            mergeMetaPayload(metaRes.data.payload);
-          }
-
-          if (Array.isArray(photosRes.data)) {
-            applyingRemote = true;
-            try {
-              const remotePhotos = photosRes.data.map(r => r.data).filter(Boolean);
-              if (remotePhotos.length > 0 || state.photos.length === 0) {
-                state.photos = remotePhotos;
-                saveState();
-                renderAll();
-              }
-            } finally {
-              applyingRemote = false;
-            }
-          }
-        }
-
-        async function pushMetaNow() {
-          if (applyingRemote) return;
-          const payload = {
-            wishes: state.wishes || [],
-            notes: state.notes || [],
-            events: state.events || {},
-            profiles: state.profiles || {},
-            dday: state.dday || null
-          };
-          const { error } = await supabase
-            .from('album_meta')
-            .upsert({ id: 'main', payload, updated_at: new Date().toISOString() });
-          if (error) throw error;
-        }
-        window.__FAMILY_CLOUD__.init();
-      } catch (err) {
-        console.warn('Supabase init 실패:', err);
-        setBadge('⚠️ 연결 오류');
-      }
+    function fail(err) {
+      const code = err.code || err.message || '오류';
+      status('err', `☁️ ${code}`);
+      toast(`공유 오류: ${code}`);
     }
+    function refresh() {
+      try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
+      if (document.getElementById('main').classList.contains('on')) renderAll();
+    }
+    const push = () => metaRef && setDoc(metaRef, { wishes: state.wishes, notes: state.notes }).catch(fail);
+    const savePhoto = (p) => {
+      if (!photosRef) return toast('아직 연결 전이라 이 기기에만 저장됐어요.');
+      return setDoc(doc(photosRef, p.id), p).catch(fail);
+    };
+    const deletePhoto = (id) => photosRef && deleteDoc(doc(photosRef, id)).catch(fail);
+    window.__FAMILY_CLOUD__ = { push, savePhoto, deletePhoto };
 
+    try {
+      const app = initializeApp(config);
+      await signInAnonymously(getAuth(app));
+      const db = getFirestore(app);
+      const main = doc(db, ...base, 'family_album_2026', 'main');
+      const photos = collection(db, ...base, 'family_album_2026_photos');
+      let firstPhotos = true;
+
+      onSnapshot(main, (snap) => {
+        if (snap.metadata.fromCache) return;
+        metaRef = main;
+        if (snap.exists()) {
+          state.wishes = snap.data().wishes || [];
+          state.notes = snap.data().notes || [];
+          refresh();
+        } else if (state.wishes.length || state.notes.length) push();
+      }, fail);
+
+      onSnapshot(photos, { includeMetadataChanges: true }, (snap) => {
+        if (snap.metadata.fromCache) return;
+        photosRef = photos;
+        status('ok', '☁️ 실시간 공유 중');
+        // 처음 연결했는데 공용 저장소가 비어 있으면, 이 기기의 사진을 올려요.
+        if (firstPhotos && snap.empty && state.photos.length) {
+          firstPhotos = false;
+          state.photos.forEach(savePhoto);
+          return;
+        }
+        firstPhotos = false;
+        state.photos = snap.docs.map((d) => d.data());
+        refresh();
+      }, fail);
+    } catch (err) {
+      fail(err);
+    }
+  </script>
+  <script>
+    const MEMBERS = [
+      { id: '정선', label: '정선', role: '엄마', emoji: '🌷', bg: '#FCE4EC', defaultAge: 47 },
+      { id: '주영', label: '주영', role: '아빠', emoji: '🧭', bg: '#E3F2FD', defaultAge: 45 },
+      { id: '서연', label: '서연', role: '누나', emoji: '✨', bg: '#F3E5F5', defaultAge: 17 },
+      { id: '세훈', label: '세훈', role: '나', emoji: '✈️', bg: '#FFF3E0', defaultAge: 13 }
+    ];
+    const ANNIVERSARIES = [
+      { month: 3, day: 6, label: '서연 생일', icon: '🎂' },
+      { month: 6, day: 1, label: '결혼기념일', icon: '💍', since: 2008 },
+      { month: 9, day: 4, label: '주영 생신', icon: '🎈' },
+      { month: 9, day: 17, label: '세훈 생일', icon: '🎁' },
+      { month: 11, day: 2, label: '정선 생신', icon: '💐' }
+    ];
+    const CATS = ['전체', '여행', '웃겼던 일', '기억에 남는 일', '음식'];
+    const UP_CATS = CATS.slice(1);
+    const EMOJIS_ROW1 = ['😀', '🤣', '😍', '🥳', '😡', '😱'];
+    const EMOJIS_ROW2 = ['😏', '😞', '🤭', '🤗', '🤔'];
+    const EMOJIS_ROW3 = ['🫣', '🤢', '🤤', '😯', '❤️'];
+    const KEY = 'family_2026_album_state_v1';
+    const ME_KEY = 'family_2026_album_me_v1';
+
+    function read(key, fallback) {
+      try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch { return fallback; }
+    }
+    const saved = read(KEY, {});
+    let state = { photos: saved.photos || [], wishes: saved.wishes || [], notes: saved.notes || [] };
+    let me = read(ME_KEY, null);
+    let selectedMemberId = me ? me.id : null;
+    let currentCat = '전체', currentSort = 'latest', introTimers = [];
+    let pendingImg = null, pendingCat = '여행', calMonth = 11, calDir = 0, pickedDate = '2026-12-20', cfCallback = null;
+    const FAM_CAL_YEAR = 2027;
+    let famCalMonth = new Date().getFullYear() === FAM_CAL_YEAR ? new Date().getMonth() : 11;
+
+    function saveState() {
+      try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
+      if (window.__FAMILY_CLOUD__) window.__FAMILY_CLOUD__.push();
+    }
+    function show(id) {
+      document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('on', s.id === id));
+    }
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => { el.style.display = 'none'; }, 2400);
+    }
+    function confirmModal(msg, onYes) {
+      document.getElementById('cfMsg').textContent = msg;
+      cfCallback = onYes;
+      document.getElementById('cfov').classList.add('on');
+    }
+    document.getElementById('cfYes').onclick = () => {
+      document.getElementById('cfov').classList.remove('on');
+      if (cfCallback) cfCallback();
+      cfCallback = null;
+    };
+    document.getElementById('cfNo').onclick = () => {
+      document.getElementById('cfov').classList.remove('on');
+      cfCallback = null;
+    };
     function renderMembers() {
       const box = document.getElementById('mem');
       box.innerHTML = '';
@@ -1454,7 +1413,7 @@ EOF
       const h = Math.floor((diff % 86400000) / 3600000);
       const m = Math.floor((diff % 3600000) / 60000);
       const s = Math.floor((diff % 60000) / 1000);
-      cd.innerHTML = `2026년까지 <b>D-${d}</b> · <b>${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}</b>`;
+      cd.innerHTML = `2027년까지 <b>D-${d}</b> · <b>${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}</b>`;
     }
     setInterval(updateCountdown, 1000);
     updateCountdown();
@@ -1990,10 +1949,6 @@ EOF
     renderMembers();
     if (me) enterMain();
     else show('who');
-    if (window.__FAMILY_CLOUD__) {
-      window.__FAMILY_CLOUD__.init();
-    }
   </script>
-  <script type="module">window.__FAMILY_CLOUD__.init();</script>
 </body>
 </html>
