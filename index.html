@@ -1204,7 +1204,7 @@
   <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
     import { getAuth, signInAnonymously } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
-    import { getFirestore, doc, setDoc, deleteDoc, collection, onSnapshot } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+    import { getFirestore, doc, setDoc, updateDoc, arrayUnion, arrayRemove, deleteDoc, collection, onSnapshot } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
 
     const config = {
       apiKey: "AIzaSyD02NOjePbtjzo1twl0WwQ9Re-3TYEm5g0",
@@ -1231,11 +1231,35 @@
       try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
       if (document.getElementById('main').classList.contains('on')) renderAll();
     }
-    const push = () => metaRef && setDoc(metaRef, { wishes: state.wishes, notes: state.notes }).catch(fail);
-    const savePhoto = (p) => {
+    // 동시에 글을 남겨도 덮어쓰지 않도록, 내가 더하거나 지운 항목만 저장해요.
+    const clone = (v) => JSON.parse(JSON.stringify(v));
+    let knownMeta = { wishes: [], notes: [] };
+    const knownPhotos = new Map();
+
+    function saveChanges(ref, before = [], after = [], field) {
+      const mine = (x) => me && x.authorId === me.id;
+      const has = (list, x) => list.some((y) => y.id === x.id);
+      const added = after.filter((x) => mine(x) && !has(before, x));
+      const removed = before.filter((x) => mine(x) && !has(after, x));
+      if (added.length) updateDoc(ref, { [field]: arrayUnion(...added) }).catch(fail);
+      if (removed.length) updateDoc(ref, { [field]: arrayRemove(...removed) }).catch(fail);
+    }
+    function push() {
+      if (!metaRef) return;
+      const before = knownMeta;
+      knownMeta = clone({ wishes: state.wishes, notes: state.notes });
+      saveChanges(metaRef, before.wishes, knownMeta.wishes, 'wishes');
+      saveChanges(metaRef, before.notes, knownMeta.notes, 'notes');
+    }
+    function savePhoto(p) {
       if (!photosRef) return toast('아직 연결 전이라 이 기기에만 저장됐어요.');
-      return setDoc(doc(photosRef, p.id), p).catch(fail);
-    };
+      const ref = doc(photosRef, p.id);
+      const before = knownPhotos.get(p.id);
+      knownPhotos.set(p.id, clone(p));
+      if (!before) return setDoc(ref, p).catch(fail);
+      saveChanges(ref, before.comments, p.comments, 'comments');
+      saveChanges(ref, before.reactions, p.reactions, 'reactions');
+    }
     const deletePhoto = (id) => photosRef && deleteDoc(doc(photosRef, id)).catch(fail);
     window.__FAMILY_CLOUD__ = { push, savePhoto, deletePhoto };
 
@@ -1251,10 +1275,16 @@
         if (snap.metadata.fromCache) return;
         metaRef = main;
         if (snap.exists()) {
-          state.wishes = snap.data().wishes || [];
-          state.notes = snap.data().notes || [];
+          // 최신 글이 위에 오도록 정렬해요.
+          const newest = (list) => (list || []).slice().sort((x, y) => y.createdAt - x.createdAt);
+          state.wishes = newest(snap.data().wishes);
+          state.notes = newest(snap.data().notes);
+          knownMeta = clone({ wishes: state.wishes, notes: state.notes });
           refresh();
-        } else if (state.wishes.length || state.notes.length) push();
+        } else {
+          knownMeta = clone({ wishes: state.wishes, notes: state.notes });
+          setDoc(main, knownMeta, { merge: true }).catch(fail);
+        }
       }, fail);
 
       onSnapshot(photos, { includeMetadataChanges: true }, (snap) => {
@@ -1269,6 +1299,8 @@
         }
         firstPhotos = false;
         state.photos = snap.docs.map((d) => d.data());
+        knownPhotos.clear();
+        state.photos.forEach((p) => knownPhotos.set(p.id, clone(p)));
         refresh();
       }, fail);
     } catch (err) {
