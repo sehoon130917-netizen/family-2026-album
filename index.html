@@ -1082,6 +1082,32 @@
     .sl-speed { display: flex; justify-content: center; align-items: center; gap: 12px; margin-top: 10px; }
     .sl-speed button { width: 34px; height: 34px; border-radius: 50%; background: #fff3; color: #fff; }
     .sl-speed span { min-width: 5.5em; }
+    /* 휴대폰 화면 */
+    .grid { grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); }
+    @media (max-width: 660px) {
+      .top { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
+      .top-title { align-self: center; }
+      .cdline { align-self: stretch; text-align: center; }
+      .top-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; justify-self: stretch; }
+      .top-actions > * { min-height: 36px; display: flex; align-items: center; justify-content: center; white-space: nowrap; overflow: hidden; font-size: .8rem; }
+      .fam-cal-section { padding: 0 6px 100px; }
+      .fam-cal-card { padding: 16px 5px; }
+      .fam-cal-scroll { overflow: visible; }
+      .fam-cal-table { min-width: 0; }
+      .fam-cal-table td { height: 88px; padding: 4px 1px; }
+      .fam-cal-tag, .fam-cal-table .fam-cal-tag { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; border-radius: 6px; font-size: .6rem; line-height: 1.25; padding: 3px 1px; }
+      .ev-chip { padding: 3px 2px; font-size: .62rem; border-radius: 6px; text-align: center; overflow-wrap: anywhere; }
+      .ev-chip small { font-size: .55rem; }
+      .ev-x { position: static; display: block; margin-left: auto; width: 100%; height: 18px; text-align: right; padding-right: 2px; }
+      .bk-form .btn { padding: .5em 1.1em; white-space: nowrap; }
+      .fab-up { right: 12px; bottom: max(14px, env(safe-area-inset-bottom)); width: calc(50% - 18px); justify-content: center; padding: 12px 6px; font-size: .95rem; }
+      .sl-fab { right: auto; left: 12px; }
+      .toolbar .tabs { flex: none; width: 100%; min-width: 0; flex-wrap: wrap; justify-content: center; overflow: visible; }
+      .sort-toggle { align-self: center; }
+      .fam-cal-card h2 { font-size: 1.1rem; word-break: keep-all; }
+      .fam-cal-sub { word-break: keep-all; }
+    }
+    .fam-cal-table td.empty { border-radius: 0; padding: 0; border-width: 0 1px 1px 0; border-style: solid; }
   </style>
 </head>
 <body>
@@ -1895,7 +1921,7 @@
         const evTags = monthEvents().filter((v) => v.date <= iso && iso <= (v.endDate || v.date))
           .map((v) => `<span class="ev-chip" data-id="${v.id}" style="background:${escapeHtml(v.color)}">
             ${me && v.authorId === me.id ? '<button type="button" class="ev-x" aria-label="일정 삭제">✕</button>' : ''}
-            ${escapeHtml(v.title)}<small>${v.time ? v.time + ' · ' : ''}${escapeHtml(v.authorId)}</small></span>`).join('');
+            ${escapeHtml(v.title)}${v.time ? '<small>' + v.time + '</small>' : ''}<small>${escapeHtml(v.authorId)}</small></span>`).join('');
         cells.push(`<td data-day="${day}" class="${hits.length ? 'has-anni' : ''}"><span class="fam-cal-num">${day}</span>${tags}${evTags}</td>`);
         if (cells.length === 7) {
           rows.push(`<tr>${cells.join('')}</tr>`);
