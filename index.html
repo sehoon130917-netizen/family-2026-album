@@ -1030,7 +1030,8 @@
     .ev-group > * + * { border-top: 1px solid var(--border); }
     .ev-group input:not([type]), .ev-group > input:not([type=radio]) { display: block; width: 100%; border: 0; background: none; padding: 13px 0; font-size: 1rem; }
     .ev-group label { display: flex; justify-content: space-between; align-items: center; min-height: 48px; }
-    .ev-group label[hidden] { display: none; }
+    .ev-group input[hidden] { display: none; }
+    .ev-group label > span { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; padding: 6px 0; }
     .ev-group input[type=date], .ev-group input[type=time] { border: 0; background: var(--beige); border-radius: 8px; padding: 5px 9px; font-size: 1rem; }
     .ev-switch { appearance: none; width: 50px; height: 30px; border-radius: 99px; background: #ddd; position: relative; transition: .2s; }
     .ev-switch::after { content: ""; position: absolute; width: 26px; height: 26px; border-radius: 50%; background: #fff; top: 2px; left: 2px; box-shadow: 0 1px 4px #0004; transition: .2s; }
@@ -1045,6 +1046,22 @@
     .ev-item { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 12px; padding: 9px 12px; border-left: 5px solid; }
     .ev-item div { flex: 1; min-width: 0; word-break: break-word; }
     .ev-item small { display: block; color: var(--muted); }
+    .fam-cal-scroll { overflow-x: auto; }
+    .fam-cal-table { min-width: 640px; }
+    .fam-cal-table td { height: 100px; padding: 4px 3px; }
+    .ev-chip { display: block; position: relative; margin-top: 3px; padding: 3px 18px 3px 6px; border-radius: 8px; color: #fff; font-size: .76rem; line-height: 1.25; word-break: break-all; cursor: pointer; }
+    .ev-chip small { display: block; font-size: .64rem; opacity: .85; }
+    .ev-x { position: absolute; right: 1px; top: 1px; width: 18px; height: 18px; color: #fff; font-size: .68rem; }
+    .bk-form { display: flex; gap: 8px; }
+    .bk-form input { flex: 1; min-width: 0; padding: 10px 13px; border-radius: 12px; border: 1.5px solid var(--border); background: #fff; font-size: .95rem; }
+    .bk-list { list-style: none; padding: 0; margin-top: 14px; display: grid; gap: 8px; }
+    .bk-list li { display: flex; align-items: center; gap: 12px; background: #fff; border: 1.5px solid #E8D5B0; border-radius: 16px; padding: 11px 14px; }
+    .bk-list input { width: 22px; height: 22px; accent-color: var(--wine); flex-shrink: 0; }
+    .bk-list span { flex: 1; min-width: 0; word-break: break-word; }
+    .bk-list small { display: block; font-size: .75rem; color: var(--muted); }
+    .bk-list li.done { background: var(--sand); }
+    .bk-list li.done span { text-decoration: line-through; color: var(--muted); }
+    .bk-list button { color: var(--wine); }
   </style>
 </head>
 <body>
@@ -1106,6 +1123,18 @@
       <div class="grid" id="grid"></div>
     </div>
 
+    <section class="wish-section">
+      <div class="wish-card-wrap">
+        <h2>🪣 우리 가족 2027 버킷리스트</h2>
+        <p class="wish-sub" id="bkCount"></p>
+        <form class="bk-form" id="bkForm">
+          <input id="bkText" maxlength="60" placeholder="함께 하고 싶은 일 (예: 바다에서 해돋이 보기)" required />
+          <button class="btn" type="submit">추가</button>
+        </form>
+        <ul class="bk-list" id="bkList"></ul>
+      </div>
+    </section>
+
     <!-- 소원 -->
     <section class="wish-section">
       <div class="wish-card-wrap">
@@ -1146,6 +1175,7 @@
             <span class="fam-cal-month" id="famCalMonth">2027년 12월</span>
             <span style="display:flex;gap:6px"><button id="famCalNext" type="button" aria-label="다음 달">›</button><button id="evAdd" type="button" aria-label="일정 추가">＋</button></span>
           </div>
+          <div class="fam-cal-scroll">
           <table class="fam-cal-table">
             <thead>
               <tr>
@@ -1154,8 +1184,8 @@
             </thead>
             <tbody id="famCalGrid"></tbody>
           </table>
+          </div>
         </div>
-        <div class="ev-list" id="evList"></div>
         <div class="fam-cal-legend" id="famCalLegend"></div>
       </div>
     </section>
@@ -1233,8 +1263,8 @@
       </div>
       <div class="ev-group">
         <label>하루 종일<input id="evAll" type="checkbox" class="ev-switch" checked /></label>
-        <label>날짜<input id="evDate" type="date" min="2027-01-01" max="2027-12-31" required /></label>
-        <label id="evTimeRow" hidden>시간<input id="evTime" type="time" value="12:00" /></label>
+        <label>시작<span><input id="evDate" type="date" min="2027-01-01" max="2027-12-31" required /> <input id="evTime" type="time" value="12:00" aria-label="시작 시간" hidden /></span></label>
+        <label>종료<span><input id="evEnd" type="date" min="2027-01-01" max="2027-12-31" required /> <input id="evEndTime" type="time" value="13:00" aria-label="종료 시간" hidden /></span></label>
       </div>
       <div class="ev-group ev-colors">
         <input type="radio" name="evColor" value="#6B2D31" aria-label="와인" checked />
@@ -1252,7 +1282,7 @@
   <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
     import { getAuth, signInAnonymously } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
-    import { getFirestore, doc, setDoc, updateDoc, arrayUnion, arrayRemove, deleteDoc, collection, onSnapshot } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+    import { getFirestore, doc, setDoc, updateDoc, arrayUnion, arrayRemove, deleteDoc, deleteField, collection, onSnapshot } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
 
     const config = {
       apiKey: "AIzaSyD02NOjePbtjzo1twl0WwQ9Re-3TYEm5g0",
@@ -1310,7 +1340,15 @@
       saveChanges(ref, before.reactions, p.reactions, 'reactions');
     }
     const deletePhoto = (id) => photosRef && deleteDoc(doc(photosRef, id)).catch(fail);
-    window.__FAMILY_CLOUD__ = { push, savePhoto, deletePhoto };
+    // 버킷리스트는 항목별로 따로 저장해서 서로 덮어쓰지 않아요.
+    let bucketRef = null;
+    window.__FAMILY_CLOUD__ = {
+      push, savePhoto, deletePhoto,
+      bucketReady: () => !!bucketRef,
+      bucketAdd: (item) => setDoc(bucketRef, { [item.id]: item }, { merge: true }).catch(fail),
+      bucketCheck: (id, done) => updateDoc(bucketRef, { [`${id}.done`]: done }).catch(fail),
+      bucketDelete: (id) => updateDoc(bucketRef, { [id]: deleteField() }).catch(fail)
+    };
 
     try {
       const app = initializeApp(config);
@@ -1319,6 +1357,14 @@
       const main = doc(db, ...base, 'family_album_2026', 'main');
       const photos = collection(db, ...base, 'family_album_2026_photos');
       let firstPhotos = true;
+      const bucket = doc(db, ...base, 'family_album_2026', 'bucket');
+      onSnapshot(bucket, (snap) => {
+        if (snap.metadata.fromCache) return;
+        bucketRef = bucket;
+        state.bucket = Object.values(snap.exists() ? snap.data() : {})
+          .filter((x) => x.text).sort((a, b) => a.createdAt - b.createdAt);
+        refresh();
+      }, fail);
 
       onSnapshot(main, (snap) => {
         if (snap.metadata.fromCache) return;
@@ -1384,7 +1430,7 @@
       try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch { return fallback; }
     }
     const saved = read(KEY, {});
-    let state = { photos: saved.photos || [], wishes: saved.wishes || [], notes: saved.notes || [], events: saved.events || [] };
+    let state = { photos: saved.photos || [], wishes: saved.wishes || [], notes: saved.notes || [], events: saved.events || [], bucket: saved.bucket || [] };
     let me = read(ME_KEY, null);
     let selectedMemberId = me ? me.id : null;
     let currentCat = '전체', currentSort = 'latest', introTimers = [];
@@ -1804,8 +1850,11 @@
           const yr = meta.years ? ` ${meta.years}주년` : '';
           return `<span class="fam-cal-tag">${h.icon} ${escapeHtml(h.label)}${yr}</span><span class="fam-cal-dday">${meta.ddayText}</span>`;
         }).join('');
-        const evTags = monthEvents().filter((v) => Number(v.date.slice(8)) === day)
-          .map((v) => `<span class="fam-cal-tag" style="background:${escapeHtml(v.color)};margin-top:2px">${escapeHtml(v.title)}</span>`).join('');
+        const iso = `${FAM_CAL_YEAR}-${pad(famCalMonth + 1)}-${pad(day)}`;
+        const evTags = monthEvents().filter((v) => v.date <= iso && iso <= (v.endDate || v.date))
+          .map((v) => `<span class="ev-chip" data-id="${v.id}" style="background:${escapeHtml(v.color)}">
+            ${me && v.authorId === me.id ? '<button type="button" class="ev-x" aria-label="일정 삭제">✕</button>' : ''}
+            ${escapeHtml(v.title)}<small>${v.time ? v.time + ' · ' : ''}${escapeHtml(v.authorId)}</small></span>`).join('');
         cells.push(`<td data-day="${day}" class="${hits.length ? 'has-anni' : ''}"><span class="fam-cal-num">${day}</span>${tags}${evTags}</td>`);
         if (cells.length === 7) {
           rows.push(`<tr>${cells.join('')}</tr>`);
@@ -1818,7 +1867,6 @@
       }
 
       document.getElementById('famCalGrid').innerHTML = rows.join('');
-      renderEventList();
       document.getElementById('famCalLegend').innerHTML = ANNIVERSARIES.map((item) => {
         const meta = getAnniversaryMeta(item, todayStart);
         const yr = meta.years ? ` · ${meta.years}주년` : '';
@@ -1826,28 +1874,63 @@
       }).join('');
     }
 
+    /* 버킷리스트 */
+    function renderBucket() {
+      const box = document.getElementById('bkList');
+      const done = state.bucket.filter((x) => x.done).length;
+      document.getElementById('bkCount').textContent = state.bucket.length
+        ? `${state.bucket.length}개 중 ${done}개 달성` : '첫 번째 버킷리스트를 적어보세요 ✨';
+      box.innerHTML = '';
+      state.bucket.forEach((b) => {
+        const li = document.createElement('li');
+        li.className = b.done ? 'done' : '';
+        li.innerHTML = `<input type="checkbox" aria-label="달성 체크" ${b.done ? 'checked' : ''} />
+          <span>${escapeHtml(b.text)}<small>${escapeHtml(b.authorId)}</small></span>
+          ${me && b.authorId === me.id ? '<button type="button" aria-label="삭제">✕</button>' : ''}`;
+        li.querySelector('input').onchange = (e) => {
+          if (!window.__FAMILY_CLOUD__ || !window.__FAMILY_CLOUD__.bucketReady()) { renderBucket(); return toast('연결된 뒤에 체크해 주세요.'); }
+          b.done = e.target.checked;
+          window.__FAMILY_CLOUD__.bucketCheck(b.id, b.done);
+          renderBucket();
+        };
+        const del = li.querySelector('button');
+        if (del) del.onclick = () => confirmModal('이 버킷리스트를 삭제할까요?', () => {
+          if (!window.__FAMILY_CLOUD__ || !window.__FAMILY_CLOUD__.bucketReady()) return toast('연결된 뒤에 삭제해 주세요.');
+          state.bucket = state.bucket.filter((x) => x.id !== b.id);
+          window.__FAMILY_CLOUD__.bucketDelete(b.id);
+          renderBucket();
+        });
+        box.appendChild(li);
+      });
+    }
+    document.getElementById('bkForm').onsubmit = (e) => {
+      e.preventDefault();
+      const input = document.getElementById('bkText');
+      const text = input.value.trim();
+      if (!me || !text) return;
+      if (!window.__FAMILY_CLOUD__ || !window.__FAMILY_CLOUD__.bucketReady()) return toast('연결된 뒤에 추가해 주세요.');
+      const item = { id: uid(), authorId: me.id, text, done: false, createdAt: Date.now() };
+      state.bucket.push(item);
+      window.__FAMILY_CLOUD__.bucketAdd(item);
+      input.value = '';
+      renderBucket();
+    };
+
     /* 일정 추가 */
     const pad = (n) => String(n).padStart(2, '0');
     const monthEvents = () => state.events
-      .filter((v) => v.date.startsWith(`${FAM_CAL_YEAR}-${pad(famCalMonth + 1)}`))
+      .filter((v) => {
+        const month = `${FAM_CAL_YEAR}-${pad(famCalMonth + 1)}`;
+        return v.date.slice(0, 7) <= month && month <= (v.endDate || v.date).slice(0, 7);
+      })
       .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
 
-    function renderEventList() {
-      const box = document.getElementById('evList');
-      box.innerHTML = '';
-      monthEvents().forEach((v) => {
-        const row = document.createElement('div');
-        row.className = 'ev-item';
-        row.style.borderLeftColor = v.color;
-        row.innerHTML = `<div>${escapeHtml(v.title)}<small>${Number(v.date.slice(5, 7))}/${Number(v.date.slice(8))} · ${v.time || '하루 종일'}${v.place ? ' · ' + escapeHtml(v.place) : ''} · ${escapeHtml(v.authorId)}</small></div>${me && v.authorId === me.id ? '<button type="button" aria-label="일정 삭제">✕</button>' : ''}`;
-        const del = row.querySelector('button');
-        if (del) del.onclick = () => confirmModal('이 일정을 삭제할까요?', () => {
-          state.events = state.events.filter((x) => x.id !== v.id);
-          saveState();
-          renderFamilyCalendar();
-        });
-        box.appendChild(row);
-      });
+    function period(v) {
+      const md = (d) => `${Number(d.slice(5, 7))}/${Number(d.slice(8))}`;
+      const end = v.endDate || v.date;
+      const same = end === v.date;
+      if (!v.time) return `${md(v.date)}${same ? '' : ' ~ ' + md(end)} · 하루 종일`;
+      return `${md(v.date)} ${v.time} ~ ${same ? '' : md(end) + ' '}${v.endTime || ''}`;
     }
 
     const evov = document.getElementById('evov');
@@ -1856,25 +1939,53 @@
     function openEvent(day) {
       if (!me) return toast('먼저 프로필을 선택해 주세요.');
       evForm.reset();
-      document.getElementById('evTimeRow').hidden = true;
-      document.getElementById('evDate').value = `${FAM_CAL_YEAR}-${pad(famCalMonth + 1)}-${pad(day)}`;
+      evAll.onchange();
+      evDate.value = evEnd.value = `${FAM_CAL_YEAR}-${pad(famCalMonth + 1)}-${pad(day)}`;
+      evEnd.min = evDate.value;
       evov.classList.add('on');
     }
     document.getElementById('evAdd').onclick = () => openEvent(1);
     document.getElementById('famCalGrid').onclick = (e) => {
+      const chip = e.target.closest('.ev-chip');
+      if (chip) {
+        const v = state.events.find((x) => x.id === chip.dataset.id);
+        if (!v) return;
+        if (!e.target.closest('.ev-x')) return toast(`${v.title}\n${period(v)}${v.place ? '\n' + v.place : ''}\n작성: ${v.authorId}`);
+        if (!me || v.authorId !== me.id) return;
+        confirmModal('이 일정을 삭제할까요?', () => {
+          state.events = state.events.filter((x) => x.id !== v.id);
+          saveState();
+          renderFamilyCalendar();
+        });
+        return;
+      }
       const cell = e.target.closest('td[data-day]');
       if (cell) openEvent(Number(cell.dataset.day));
     };
     document.getElementById('evCancel').onclick = () => evov.classList.remove('on');
     evov.onclick = (e) => { if (e.target === evov) evov.classList.remove('on'); };
-    evAll.onchange = () => { document.getElementById('evTimeRow').hidden = evAll.checked; };
+    const evDate = document.getElementById('evDate');
+    const evEnd = document.getElementById('evEnd');
+    evAll.onchange = () => {
+      document.getElementById('evTime').hidden = document.getElementById('evEndTime').hidden = evAll.checked;
+    };
+    // 시작일을 바꾸면 종료일이 그보다 앞서지 않게 맞춰요.
+    evDate.onchange = () => {
+      evEnd.min = evDate.value;
+      if (evEnd.value < evDate.value) evEnd.value = evDate.value;
+    };
     evForm.onsubmit = (e) => {
       e.preventDefault();
       const val = (id) => document.getElementById(id).value.trim();
       if (!val('evTitle')) return toast('제목을 입력해 주세요.');
       const date = val('evDate');
+      const endDate = val('evEnd');
+      const time = evAll.checked ? '' : val('evTime');
+      const endTime = evAll.checked ? '' : val('evEndTime');
+      if (!evAll.checked && (!time || !endTime)) return toast('시간을 골라 주세요.');
+      if (endDate < date || (endDate === date && endTime < time)) return toast('종료가 시작보다 빨라요.');
       state.events.push({ id: uid(), authorId: me.id, title: val('evTitle'), place: val('evPlace'), date,
-        time: evAll.checked ? '' : val('evTime'), color: evForm.querySelector('[name=evColor]:checked').value, createdAt: Date.now() });
+        endDate, time, endTime, color: evForm.querySelector('[name=evColor]:checked').value, createdAt: Date.now() });
       famCalMonth = Number(date.slice(5, 7)) - 1;
       saveState();
       evov.classList.remove('on');
@@ -2085,6 +2196,7 @@
       renderGrid();
       renderWishes();
       renderNotes();
+      renderBucket();
       renderFamilyCalendar();
     }
 
