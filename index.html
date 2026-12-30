@@ -1062,6 +1062,23 @@
     .bk-list li.done { background: var(--sand); }
     .bk-list li.done span { text-decoration: line-through; color: var(--muted); }
     .bk-list button { color: var(--wine); }
+    .sl-fab { bottom: 84px; background: var(--gold); }
+    .sl-fab:hover { background: #A88035; }
+    .sl-cats { display: grid; gap: 8px; margin-bottom: 14px; }
+    .cf .sl-cats .btn + .btn { margin-left: 0; }
+    #slShow { position: fixed; inset: 0; z-index: 90; display: none; overflow: hidden; background: #1c1612; color: #fff; text-shadow: 0 2px 8px #000a; }
+    #slShow.on { display: block; }
+    #slBg { position: absolute; inset: -40px; background-size: cover; background-position: center; filter: blur(30px) brightness(.55); transition: background-image .6s; }
+    #slImg { position: absolute; left: 4%; top: 68px; width: 92%; height: calc(100% - 250px); object-fit: contain; }
+    #slImg.in { animation: slIn .9s ease; }
+    @keyframes slIn { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }
+    #slWho { position: absolute; top: 18px; right: 16px; background: #0007; padding: 7px 14px; border-radius: 99px; }
+    #slClose { position: absolute; top: 14px; left: 14px; width: 40px; height: 40px; border-radius: 50%; background: #0007; color: #fff; }
+    #slInfo { position: absolute; left: 16px; right: 16px; bottom: max(18px, env(safe-area-inset-bottom)); text-align: center; }
+    #slDate { font-size: 1.25rem; }
+    #slMemo { font-size: 1.05rem; min-height: 1.6em; margin-top: 4px; word-break: break-word; }
+    .sl-ctrl { display: flex; justify-content: center; gap: 18px; margin-top: 10px; }
+    .sl-ctrl button { width: 46px; height: 46px; border-radius: 50%; background: #fff3; color: #fff; font-size: 1.2rem; }
   </style>
 </head>
 <body>
@@ -1191,6 +1208,7 @@
     </section>
 
     <button class="fab-up" id="fabUp" type="button">📷 사진 올리기</button>
+    <button class="fab-up sl-fab" id="slOpen" type="button">▶ 슬라이드쇼</button>
   </section>
 
   <!-- 업로드 모달 -->
@@ -1274,6 +1292,25 @@
         <input type="radio" name="evColor" value="#8250A8" aria-label="보라" />
       </div>
     </form>
+  </div>
+
+  <div class="ov" id="slPick">
+    <div class="cf">
+      <p>어떤 추억을 볼까요?</p>
+      <div class="sl-cats" id="slCats"></div>
+      <button class="btn ghost" id="slCancel" type="button">취소</button>
+    </div>
+  </div>
+  <div id="slShow">
+    <div id="slBg"></div>
+    <img id="slImg" alt="추억 사진" />
+    <div id="slWho"></div>
+    <button type="button" id="slClose" aria-label="닫기">✕</button>
+    <div id="slInfo">
+      <div id="slDate"></div>
+      <div id="slMemo"></div>
+      <div class="sl-ctrl"><button type="button" id="slPrev" aria-label="이전">‹</button><button type="button" id="slPlay" aria-label="멈춤 또는 재생">❚❚</button><button type="button" id="slNext" aria-label="다음">›</button></div>
+    </div>
   </div>
 
   <div id="toast"></div>
@@ -1916,6 +1953,53 @@
       renderBucket();
     };
 
+    /* 추억 슬라이드쇼 */
+    let slList = [], slIndex = 0, slTimer = null;
+    const $ = (id) => document.getElementById(id);
+
+    function slDraw() {
+      const p = slList[slIndex];
+      $('slBg').style.backgroundImage = `url("${p.src}")`;
+      $('slImg').src = p.src;
+      $('slImg').classList.remove('in'); void $('slImg').offsetWidth; $('slImg').classList.add('in');
+      $('slWho').textContent = `${p.authorEmoji || '📷'} ${p.authorId}`;
+      const [y, m, d] = p.date.split('-').map(Number);
+      $('slDate').textContent = `${y}년 ${m}월 ${d}일 · ${slIndex + 1}/${slList.length}`;
+      $('slMemo').textContent = p.memo || '';
+    }
+    function slMove(step) { slIndex = (slIndex + step + slList.length) % slList.length; slDraw(); }
+    function slPlay(on) {
+      clearInterval(slTimer);
+      slTimer = on ? setInterval(() => slMove(1), 4500) : null;
+      $('slPlay').textContent = on ? '❚❚' : '▶';
+    }
+    $('slOpen').onclick = () => {
+      const box = $('slCats');
+      box.innerHTML = '';
+      CATS.forEach((c) => {
+        const list = state.photos.filter((p) => c === '전체' || p.category === c)
+          .sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt);
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn';
+        b.textContent = `${c} (${list.length}장)`;
+        b.disabled = !list.length;
+        b.onclick = () => {
+          slList = list; slIndex = 0;
+          $('slPick').classList.remove('on');
+          $('slShow').classList.add('on');
+          slDraw(); slPlay(true);
+        };
+        box.appendChild(b);
+      });
+      $('slPick').classList.add('on');
+    };
+    $('slCancel').onclick = () => $('slPick').classList.remove('on');
+    $('slClose').onclick = () => { slPlay(false); $('slShow').classList.remove('on'); };
+    $('slPrev').onclick = () => { slMove(-1); if (slTimer) slPlay(true); };
+    $('slNext').onclick = () => { slMove(1); if (slTimer) slPlay(true); };
+    $('slPlay').onclick = () => slPlay(!slTimer);
+
     /* 일정 추가 */
     const pad = (n) => String(n).padStart(2, '0');
     const monthEvents = () => state.events
@@ -2006,6 +2090,8 @@
 
     // 아래로 스크롤하면 버튼 숨기고, 위로 올려서 업로드하려 할 때 다시 표시
     const fabUpEl = document.getElementById('fabUp');
+    new MutationObserver(() => document.getElementById('slOpen').classList.toggle('is-hidden', fabUpEl.classList.contains('is-hidden')))
+      .observe(fabUpEl, { attributes: true, attributeFilter: ['class'] });
     let lastScrollY = window.scrollY || 0;
     let fabScrollTicking = false;
 
