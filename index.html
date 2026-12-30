@@ -448,10 +448,20 @@
     }
 
     .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      display: flex;
       gap: 18px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
       padding-bottom: 22px;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+    }
+    .grid > .card {
+      flex: 0 0 290px;
+      scroll-snap-align: start;
+    }
+    .grid > .empty {
+      flex: 1 0 100%;
     }
 
     .empty {
@@ -1083,7 +1093,7 @@
     .sl-speed button { width: 34px; height: 34px; border-radius: 50%; background: #fff3; color: #fff; }
     .sl-speed span { min-width: 5.5em; }
     /* 휴대폰 화면 */
-    .grid { grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); }
+    .grid > .card { flex: 0 0 min(290px, 85%); }
     @media (max-width: 660px) {
       .top { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
       .top-title { align-self: center; }
