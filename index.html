@@ -1020,6 +1020,31 @@
       .fam-cal-legend { gap: 6px; margin-top: 12px; }
       .fam-cal-pill { font-size: 0.76rem; padding: 5px 10px; }
     }
+    #evov { align-items: end; padding: 0; z-index: 70; }
+    .ev-sheet { width: min(460px, 100%); max-height: 92vh; overflow-y: auto; background: var(--cream); border-radius: 22px 22px 0 0; padding: 14px 14px 30px; animation: evUp .32s cubic-bezier(.22,1,.36,1); }
+    @keyframes evUp { from { transform: translateY(100%); } to { transform: none; } }
+    .ev-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .ev-bar b { font-weight: 400; font-size: 1.1rem; }
+    .ev-bar button { color: var(--wine); font-size: 1rem; padding: 6px 12px; border-radius: 999px; background: #fff; }
+    .ev-group { background: #fff; border: 1px solid var(--border); border-radius: 14px; margin-bottom: 14px; padding: 0 14px; }
+    .ev-group > * + * { border-top: 1px solid var(--border); }
+    .ev-group input:not([type]), .ev-group > input:not([type=radio]) { display: block; width: 100%; border: 0; background: none; padding: 13px 0; font-size: 1rem; }
+    .ev-group label { display: flex; justify-content: space-between; align-items: center; min-height: 48px; }
+    .ev-group label[hidden] { display: none; }
+    .ev-group input[type=date], .ev-group input[type=time] { border: 0; background: var(--beige); border-radius: 8px; padding: 5px 9px; font-size: 1rem; }
+    .ev-switch { appearance: none; width: 50px; height: 30px; border-radius: 99px; background: #ddd; position: relative; transition: .2s; }
+    .ev-switch::after { content: ""; position: absolute; width: 26px; height: 26px; border-radius: 50%; background: #fff; top: 2px; left: 2px; box-shadow: 0 1px 4px #0004; transition: .2s; }
+    .ev-switch:checked { background: #34C759; }
+    .ev-switch:checked::after { left: 22px; }
+    .ev-colors { display: flex; justify-content: space-around; padding: 12px; }
+    .ev-colors > * + * { border: 0; }
+    .ev-colors input { appearance: none; width: 28px; height: 28px; border-radius: 50%; background: var(--c); }
+    .ev-colors input:checked { outline: 3px solid var(--c); outline-offset: 3px; }
+    .ev-colors [value="#6B2D31"] { --c: #6B2D31; } .ev-colors [value="#B07D1E"] { --c: #B07D1E; } .ev-colors [value="#2F7D4F"] { --c: #2F7D4F; } .ev-colors [value="#2D6CB5"] { --c: #2D6CB5; } .ev-colors [value="#8250A8"] { --c: #8250A8; }
+    .ev-list { display: grid; gap: 8px; margin-top: 12px; }
+    .ev-item { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 12px; padding: 9px 12px; border-left: 5px solid; }
+    .ev-item div { flex: 1; min-width: 0; word-break: break-word; }
+    .ev-item small { display: block; color: var(--muted); }
   </style>
 </head>
 <body>
@@ -1114,12 +1139,12 @@
     <section class="fam-cal-section" aria-label="가족 생일 및 기념일 달력">
       <div class="fam-cal-card">
         <h2>🗓️ 우리 가족 생일 &amp; 기념일 달력 (2027 기준)</h2>
-        <p class="fam-cal-sub">주영 생신(9/4) · 세훈 생일(9/17) · 정선 생신(11/2, 음력 9/25 → 10/24) · 서연 생일(3/6) · 결혼기념일(6/1, 2008년~)</p>
+        <p class="fam-cal-sub">주영 생신(9/4) · 세훈 생일(9/17) · 정선 생신(11/2, 음력 생신 10/10) · 서연 생일(3/6) · 결혼기념일(6/1, 2008년~)</p>
         <div class="fam-cal-shell">
           <div class="fam-cal-head">
             <button id="famCalPrev" type="button" aria-label="이전 달">‹</button>
             <span class="fam-cal-month" id="famCalMonth">2027년 12월</span>
-            <button id="famCalNext" type="button" aria-label="다음 달">›</button>
+            <span style="display:flex;gap:6px"><button id="famCalNext" type="button" aria-label="다음 달">›</button><button id="evAdd" type="button" aria-label="일정 추가">＋</button></span>
           </div>
           <table class="fam-cal-table">
             <thead>
@@ -1130,6 +1155,7 @@
             <tbody id="famCalGrid"></tbody>
           </table>
         </div>
+        <div class="ev-list" id="evList"></div>
         <div class="fam-cal-legend" id="famCalLegend"></div>
       </div>
     </section>
@@ -1198,6 +1224,28 @@
     </div>
   </div>
 
+  <div class="ov" id="evov">
+    <form class="ev-sheet" id="evForm">
+      <div class="ev-bar"><button type="button" id="evCancel">취소</button><b>새로운 일정</b><button type="submit">추가</button></div>
+      <div class="ev-group">
+        <input id="evTitle" maxlength="30" placeholder="제목" required />
+        <input id="evPlace" maxlength="40" placeholder="장소 또는 메모" />
+      </div>
+      <div class="ev-group">
+        <label>하루 종일<input id="evAll" type="checkbox" class="ev-switch" checked /></label>
+        <label>날짜<input id="evDate" type="date" min="2027-01-01" max="2027-12-31" required /></label>
+        <label id="evTimeRow" hidden>시간<input id="evTime" type="time" value="12:00" /></label>
+      </div>
+      <div class="ev-group ev-colors">
+        <input type="radio" name="evColor" value="#6B2D31" aria-label="와인" checked />
+        <input type="radio" name="evColor" value="#B07D1E" aria-label="금색" />
+        <input type="radio" name="evColor" value="#2F7D4F" aria-label="초록" />
+        <input type="radio" name="evColor" value="#2D6CB5" aria-label="파랑" />
+        <input type="radio" name="evColor" value="#8250A8" aria-label="보라" />
+      </div>
+    </form>
+  </div>
+
   <div id="toast"></div>
   <canvas id="conf"></canvas>
 
@@ -1233,7 +1281,7 @@
     }
     // 동시에 글을 남겨도 덮어쓰지 않도록, 내가 더하거나 지운 항목만 저장해요.
     const clone = (v) => JSON.parse(JSON.stringify(v));
-    let knownMeta = { wishes: [], notes: [] };
+    let knownMeta = { wishes: [], notes: [], events: [] };
     const knownPhotos = new Map();
 
     function saveChanges(ref, before = [], after = [], field) {
@@ -1247,9 +1295,10 @@
     function push() {
       if (!metaRef) return;
       const before = knownMeta;
-      knownMeta = clone({ wishes: state.wishes, notes: state.notes });
+      knownMeta = clone({ wishes: state.wishes, notes: state.notes, events: state.events });
       saveChanges(metaRef, before.wishes, knownMeta.wishes, 'wishes');
       saveChanges(metaRef, before.notes, knownMeta.notes, 'notes');
+      saveChanges(metaRef, before.events, knownMeta.events, 'events');
     }
     function savePhoto(p) {
       if (!photosRef) return toast('아직 연결 전이라 이 기기에만 저장됐어요.');
@@ -1279,10 +1328,11 @@
           const newest = (list) => (list || []).slice().sort((x, y) => y.createdAt - x.createdAt);
           state.wishes = newest(snap.data().wishes);
           state.notes = newest(snap.data().notes);
-          knownMeta = clone({ wishes: state.wishes, notes: state.notes });
+          state.events = snap.data().events || [];
+          knownMeta = clone({ wishes: state.wishes, notes: state.notes, events: state.events });
           refresh();
         } else {
-          knownMeta = clone({ wishes: state.wishes, notes: state.notes });
+          knownMeta = clone({ wishes: state.wishes, notes: state.notes, events: state.events });
           setDoc(main, knownMeta, { merge: true }).catch(fail);
         }
       }, fail);
@@ -1319,7 +1369,7 @@
       { month: 6, day: 1, label: '결혼기념일', icon: '💍', since: 2008 },
       { month: 9, day: 4, label: '주영 생신', icon: '🎈' },
       { month: 9, day: 17, label: '세훈 생일', icon: '🎁' },
-      { month: 10, day: 24, label: '정선 음력생신', icon: '🌕' },
+      { month: 10, day: 10, label: '정선 음력생신', icon: '🌕' },
       { month: 11, day: 2, label: '정선 생신', icon: '💐' }
     ];
     const CATS = ['전체', '여행', '웃겼던 일', '기억에 남는 일', '음식'];
@@ -1334,7 +1384,7 @@
       try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch { return fallback; }
     }
     const saved = read(KEY, {});
-    let state = { photos: saved.photos || [], wishes: saved.wishes || [], notes: saved.notes || [] };
+    let state = { photos: saved.photos || [], wishes: saved.wishes || [], notes: saved.notes || [], events: saved.events || [] };
     let me = read(ME_KEY, null);
     let selectedMemberId = me ? me.id : null;
     let currentCat = '전체', currentSort = 'latest', introTimers = [];
@@ -1754,7 +1804,9 @@
           const yr = meta.years ? ` ${meta.years}주년` : '';
           return `<span class="fam-cal-tag">${h.icon} ${escapeHtml(h.label)}${yr}</span><span class="fam-cal-dday">${meta.ddayText}</span>`;
         }).join('');
-        cells.push(`<td class="${hits.length ? 'has-anni' : ''}"><span class="fam-cal-num">${day}</span>${tags}</td>`);
+        const evTags = monthEvents().filter((v) => Number(v.date.slice(8)) === day)
+          .map((v) => `<span class="fam-cal-tag" style="background:${escapeHtml(v.color)};margin-top:2px">${escapeHtml(v.title)}</span>`).join('');
+        cells.push(`<td data-day="${day}" class="${hits.length ? 'has-anni' : ''}"><span class="fam-cal-num">${day}</span>${tags}${evTags}</td>`);
         if (cells.length === 7) {
           rows.push(`<tr>${cells.join('')}</tr>`);
           cells = [];
@@ -1766,12 +1818,69 @@
       }
 
       document.getElementById('famCalGrid').innerHTML = rows.join('');
+      renderEventList();
       document.getElementById('famCalLegend').innerHTML = ANNIVERSARIES.map((item) => {
         const meta = getAnniversaryMeta(item, todayStart);
         const yr = meta.years ? ` · ${meta.years}주년` : '';
         return `<span class="fam-cal-pill"><span>${item.icon}</span><span>2027.${item.month}/${item.day} ${escapeHtml(item.label)}${yr}</span><b>${meta.ddayText}</b></span>`;
       }).join('');
     }
+
+    /* 일정 추가 */
+    const pad = (n) => String(n).padStart(2, '0');
+    const monthEvents = () => state.events
+      .filter((v) => v.date.startsWith(`${FAM_CAL_YEAR}-${pad(famCalMonth + 1)}`))
+      .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+
+    function renderEventList() {
+      const box = document.getElementById('evList');
+      box.innerHTML = '';
+      monthEvents().forEach((v) => {
+        const row = document.createElement('div');
+        row.className = 'ev-item';
+        row.style.borderLeftColor = v.color;
+        row.innerHTML = `<div>${escapeHtml(v.title)}<small>${Number(v.date.slice(5, 7))}/${Number(v.date.slice(8))} · ${v.time || '하루 종일'}${v.place ? ' · ' + escapeHtml(v.place) : ''} · ${escapeHtml(v.authorId)}</small></div>${me && v.authorId === me.id ? '<button type="button" aria-label="일정 삭제">✕</button>' : ''}`;
+        const del = row.querySelector('button');
+        if (del) del.onclick = () => confirmModal('이 일정을 삭제할까요?', () => {
+          state.events = state.events.filter((x) => x.id !== v.id);
+          saveState();
+          renderFamilyCalendar();
+        });
+        box.appendChild(row);
+      });
+    }
+
+    const evov = document.getElementById('evov');
+    const evForm = document.getElementById('evForm');
+    const evAll = document.getElementById('evAll');
+    function openEvent(day) {
+      if (!me) return toast('먼저 프로필을 선택해 주세요.');
+      evForm.reset();
+      document.getElementById('evTimeRow').hidden = true;
+      document.getElementById('evDate').value = `${FAM_CAL_YEAR}-${pad(famCalMonth + 1)}-${pad(day)}`;
+      evov.classList.add('on');
+    }
+    document.getElementById('evAdd').onclick = () => openEvent(1);
+    document.getElementById('famCalGrid').onclick = (e) => {
+      const cell = e.target.closest('td[data-day]');
+      if (cell) openEvent(Number(cell.dataset.day));
+    };
+    document.getElementById('evCancel').onclick = () => evov.classList.remove('on');
+    evov.onclick = (e) => { if (e.target === evov) evov.classList.remove('on'); };
+    evAll.onchange = () => { document.getElementById('evTimeRow').hidden = evAll.checked; };
+    evForm.onsubmit = (e) => {
+      e.preventDefault();
+      const val = (id) => document.getElementById(id).value.trim();
+      if (!val('evTitle')) return toast('제목을 입력해 주세요.');
+      const date = val('evDate');
+      state.events.push({ id: uid(), authorId: me.id, title: val('evTitle'), place: val('evPlace'), date,
+        time: evAll.checked ? '' : val('evTime'), color: evForm.querySelector('[name=evColor]:checked').value, createdAt: Date.now() });
+      famCalMonth = Number(date.slice(5, 7)) - 1;
+      saveState();
+      evov.classList.remove('on');
+      renderFamilyCalendar();
+      toast('일정을 추가했어요!');
+    };
 
     document.getElementById('famCalPrev').onclick = () => { famCalMonth = (famCalMonth + 11) % 12; renderFamilyCalendar(); };
     document.getElementById('famCalNext').onclick = () => { famCalMonth = (famCalMonth + 1) % 12; renderFamilyCalendar(); };
